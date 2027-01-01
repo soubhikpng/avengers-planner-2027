@@ -1,12 +1,12 @@
 # Avengers Planner 2027
 
-A free, offline suite of **12 standalone Windows PC planner `.exe` apps** themed after Marvel Studios Avengers movies and heroes, powered by a 27-page productivity engine.
+A free, offline suite of **13 standalone Windows PC planner `.exe` apps** themed after Marvel Studios Avengers movies and heroes, powered by a 27-page productivity engine.
 
 **Live Website:** https://avengers-planner-2027.vercel.app
 
 ## Features
 
-- **12 Standalone Windows `.exe` Apps** with custom character `.ico` icons
+- **13 Standalone Windows `.exe` Apps** with custom character `.ico` icons
 - **27 Built-in Pages** (Today, Week, Calendar, Projects, Notes, Focus timer, Habits, Health, Workout, Journal, Money, Travel, Goals, Vision board, Challenges, Library, Settings, and more)
 - **Quick Add (`Ctrl+K`)** natural-language capture
 - **100% Free & Offline:** Zero accounts, zero trackers, zero subscriptions
@@ -29,8 +29,9 @@ A free, offline suite of **12 standalone Windows PC planner `.exe` apps** themed
 | `MCU-10` | **Scarlet Witch 2027** | Light | `downloads/Scarlet-Witch-2027.exe` |
 | `MCU-11` | **Loki 2027** | Dark · Sidebar | `downloads/Loki-2027.exe` |
 | `MCU-12` | **Ant-Man 2027** | Light | `downloads/Ant-Man-2027.exe` |
+| `MCU-13` | **Avengers: Doomsday 2027** | Dark · Sidebar | `downloads/Avengers-Doomsday-2027.exe` |
 
-Or download all 12 together in `downloads/Avengers-Planner-2027-Complete-12-Pack.zip` (5.41 MB).
+Or download all 13 together in `downloads/Avengers-Planner-2027-Complete-13-Pack.zip` (5.79 MB).
 
 ## Author
 
