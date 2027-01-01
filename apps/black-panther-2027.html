@@ -524,7 +524,7 @@ window.THEME.art = ["data:image/webp;base64,UklGRg5fBgBXRUJQVlA4IAJfBgDwuBOdASqA
 
   /* ---------- saved data ---------- */
   const region = ((navigator.language || '').split('-')[1] || '').toUpperCase();
-  const CURRENCY = { IN: '₹', GB: '£', US: '$', JP: '¥', DE: '€', FR: '€', ES: '€', IT: '€', NL: '€', IE: '€', AE: 'AED' }[region] || '$';
+  const CURRENCY = '₹';
   const blank = () => ({
     v: 1, setup: false, step: 0,
     profile: { name: '', word: '', c1: T.colors[0], c2: T.colors[1], motion: true, currency: CURRENCY, water: 8, weekStart: 1, hide: {}, cycle: false, budget: 0 },
