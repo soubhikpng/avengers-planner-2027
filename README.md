@@ -31,7 +31,7 @@ A free, offline suite of **13 standalone Windows PC planner `.exe` apps** themed
 | `MCU-12` | **Ant-Man 2027** | Light | `downloads/Ant-Man-2027.exe` |
 | `MCU-13` | **Avengers: Doomsday 2027** | Dark · Sidebar | `downloads/Avengers-Doomsday-2027.exe` |
 
-Or download all 13 together in `downloads/Avengers-Planner-2027-Complete-13-Pack.zip` (5.79 MB).
+Or download all 13 together in `downloads/Avengers-Planner-2027-Complete-13-Pack.zip` (15.56 MB).
 
 ## Author
 
