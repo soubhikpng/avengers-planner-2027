@@ -286,6 +286,35 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 1.8rem
   @media print { .mcu-bg, .mcu-pill { display: none !important; } }
 </style>
 
+
+<style id="live-wp-fx-css">
+  .mcu-bg {
+    animation: liveWpBreathe 28s ease-in-out infinite alternate !important;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  @keyframes liveWpBreathe {
+    0%   { transform: scale(1.00) translate3d(0px, 0px, 0); }
+    50%  { transform: scale(1.032) translate3d(-0.5%, -0.35%, 0); }
+    100% { transform: scale(1.018) translate3d(0.4%, 0.25%, 0); }
+  }
+  canvas.live-wp-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mcu-bg { animation: none !important; }
+    canvas.live-wp-fx { display: none !important; }
+  }
+  @media print {
+    canvas.live-wp-fx { display: none !important; }
+  }
+</style>
+
 </head>
 <body class="t-sunday">
 <div id="root"></div>
@@ -1534,6 +1563,220 @@ window.THEME.art = ["data:image/webp;base64,UklGRtDYAQBXRUJQVlA4IMTYAQCQuAidASqA
 </script>
 
 <div class="mcu-bg" aria-hidden="true"></div>
+
+<canvas class="live-wp-fx" id="liveWpFx" aria-hidden="true"></canvas>
+<script id="live-wp-fx-js">
+(function() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const CFG = {"preset": "chaos_mist", "c1": "#ef4444", "c2": "#fb7185", "c3": "#991b1b", "label": "Swirling crimson Chaos Magic ribbons + sparks"};
+  const c = document.getElementById('liveWpFx');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    c.width = Math.max(1, Math.floor(W * dpr));
+    c.height = Math.max(1, Math.floor(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const P = CFG.preset;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const sixCols = ['#facc15', '#38bdf8', '#c084fc', '#ef4444', '#4ade80', '#fb923c'];
+
+  // Particles
+  const count = (P === 'neon_rain') ? 95 : (P === 'star_bokeh' || P === 'infinity_gems') ? 55 : 46;
+  const pts = Array.from({ length: count }, (_, i) => ({
+    x: rand(0, W || 1400),
+    y: rand(0, H || 900),
+    vx: (P === 'neon_rain') ? rand(-1.4, -0.6) : (P === 'leaves_embers' || P === 'petals_drift') ? rand(-0.6, 0.7) : rand(-0.35, 0.35),
+    vy: (P === 'neon_rain') ? rand(7, 13) : (P === 'petals_drift' || P === 'leaves_embers') ? rand(0.45, 1.35) : rand(-0.95, -0.25),
+    r: (P === 'star_bokeh' || P === 'quantum_rings') ? rand(3, 18) : (P === 'fog_ash' || P === 'arcane_mist') ? rand(1.4, 3.8) : rand(1.6, 4.4),
+    a: rand(0.22, 0.72),
+    ph: rand(0, Math.PI * 2),
+    col: P === 'infinity_gems' ? sixCols[i % 6] : (i % 3 === 0 ? CFG.c1 : i % 3 === 1 ? CFG.c2 : CFG.c3),
+    side: i % 2 === 0 ? 0 : 1,
+  }));
+
+  // Soft rising mist clouds
+  const fogs = Array.from({ length: 8 }, (_, i) => ({
+    x: rand(0, W || 1400),
+    y: rand(0, H || 900),
+    rx: rand(160, 320),
+    ry: rand(60, 120),
+    vx: rand(0.18, 0.45) * (i % 2 ? 1 : -1),
+    vy: rand(-0.18, -0.06),
+    a: rand(0.035, 0.085),
+    col: i % 2 === 0 ? CFG.c1 : CFG.c2,
+  }));
+
+  let t = 0, flash = 0, nextBolt = rand(120, 260), boltPts = [];
+  function drawWaveRibbon(baseY, amp, freq, speed, color, width, alpha) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    for (let x = -20; x <= W + 20; x += 18) {
+      const y = baseY + Math.sin(x * freq + t * speed) * amp + Math.cos(x * freq * 0.5 - t * speed * 0.7) * (amp * 0.45);
+      if (x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function spawnBolt() {
+    const sx = rand(W * 0.15, W * 0.85);
+    boltPts = [[sx, 0]];
+    let cx = sx, cy = 0;
+    while (cy < H * 0.72) {
+      cx += rand(-34, 34);
+      cy += rand(28, 62);
+      boltPts.push([cx, cy]);
+    }
+    flash = 0.85;
+  }
+
+  function frame() {
+    t += 0.016;
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Living mist / fog banks
+    if (['water_mist', 'fog_ash', 'arcane_mist', 'shadow_mana', 'chaos_mist', 'ocean_breeze', 'lightning_storm', 'repulsor_sparks', 'domain_clash'].includes(P)) {
+      for (const f of fogs) {
+        f.x += f.vx; f.y += f.vy;
+        if (f.y + f.ry < -60) { f.y = H + f.ry; f.x = rand(0, W); }
+        if (f.x - f.rx > W + 80) f.x = -f.rx;
+        if (f.x + f.rx < -80) f.x = W + f.rx;
+        const g = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.rx);
+        g.addColorStop(0, f.col);
+        g.addColorStop(1, 'transparent');
+        ctx.save();
+        ctx.globalAlpha = f.a * (0.85 + 0.15 * Math.sin(t * 0.8 + f.rx));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 2. Signature flowing wave / timeline / chaos ribbons
+    if (P === 'water_mist') {
+      drawWaveRibbon(H * 0.76, 22, 0.0045, 1.35, CFG.c1, 3.2, 0.36);
+      drawWaveRibbon(H * 0.82, 18, 0.0058, 1.05, CFG.c3, 2.0, 0.28);
+      drawWaveRibbon(H * 0.87, 26, 0.0038, 1.55, CFG.c1, 4.0, 0.22);
+      drawWaveRibbon(H * 0.70, 14, 0.0062, -0.9, CFG.c2, 1.8, 0.18);
+    } else if (P === 'timeline_flow') {
+      drawWaveRibbon(H * 0.24, 16, 0.004, 0.9, CFG.c1, 2.0, 0.30);
+      drawWaveRibbon(H * 0.52, 24, 0.0034, -0.75, CFG.c2, 1.6, 0.22);
+      drawWaveRibbon(H * 0.78, 18, 0.0048, 1.1, CFG.c1, 2.4, 0.28);
+    } else if (P === 'chaos_mist') {
+      drawWaveRibbon(H * 0.65, 28, 0.0042, 1.2, CFG.c1, 3.0, 0.24);
+      drawWaveRibbon(H * 0.74, 22, 0.0052, -1.0, CFG.c2, 2.0, 0.20);
+    } else if (P === 'ocean_breeze') {
+      drawWaveRibbon(H * 0.82, 12, 0.005, 1.15, CFG.c3, 1.8, 0.22);
+      drawWaveRibbon(H * 0.88, 16, 0.0042, 0.85, CFG.c1, 2.2, 0.24);
+    } else if (P === 'eldritch_ring') {
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.46);
+      ctx.rotate(t * 0.25);
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = CFG.c1;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.arc(0, 0, Math.min(W, H) * 0.28, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(-t * 0.55);
+      ctx.strokeStyle = CFG.c3;
+      ctx.setLineDash([6, 14]);
+      ctx.beginPath(); ctx.arc(0, 0, Math.min(W, H) * 0.22, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Lightning bolts (Thor)
+    if (P === 'lightning_storm') {
+      nextBolt -= 1;
+      if (nextBolt <= 0) { spawnBolt(); nextBolt = rand(140, 320); }
+      if (flash > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = flash * 0.14;
+        ctx.fillStyle = CFG.c2;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = flash * 0.78;
+        ctx.strokeStyle = CFG.c2;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = CFG.c1;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        boltPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+        ctx.stroke();
+        ctx.restore();
+        flash *= 0.86;
+      }
+    }
+
+    // 4. Particles (embers, petals, leaves, rain, bokeh, stars, quantum rings)
+    for (const p of pts) {
+      p.ph += 0.03;
+      p.x += p.vx + ((P === 'petals_drift' || P === 'leaves_embers') ? Math.sin(p.ph) * 0.55 : Math.sin(p.ph) * 0.16);
+      p.y += p.vy;
+      if (p.y < -30) { p.y = H + 20; p.x = rand(0, W); }
+      if (p.y > H + 30) { p.y = -20; p.x = rand(0, W); }
+      if (p.x < -30) p.x = W + 20;
+      if (p.x > W + 30) p.x = -20;
+
+      ctx.save();
+      const pulse = 0.72 + 0.28 * Math.sin(p.ph * 1.4);
+      ctx.globalAlpha = p.a * pulse;
+
+      if (P === 'neon_rain') {
+        ctx.strokeStyle = p.col;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 2.2, p.y + p.vy * 1.8);
+        ctx.stroke();
+      } else if (P === 'petals_drift' || P === 'leaves_embers') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.ph * 0.9);
+        ctx.fillStyle = p.col;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.5, p.r * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (P === 'quantum_rings') {
+        ctx.strokeStyle = p.col;
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = p.a * pulse * 0.45;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.8 + 0.35 * Math.sin(p.ph)), 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (P === 'star_bokeh') {
+        ctx.fillStyle = p.col;
+        ctx.globalAlpha = p.a * pulse * 0.32;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const col = (P === 'domain_clash') ? (p.x < W * 0.5 ? CFG.c1 : CFG.c2) : p.col;
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
 <a class="mcu-pill left" href="../index.html">← All 13 planners</a>
 <a class="mcu-pill right" href="https://github.com/soubhikpng" target="_blank" rel="noopener noreferrer">
   <img src="data:image/webp;base64,UklGRpITAABXRUJQVlA4WAoAAAAQAAAAfwAAfwAAQUxQSJMFAAABsCRtm+u21ff3f1qJQVUgLW3G2SZRZtBW5JmycHyDc1iLaJQFciRrNdYlUSWAih3+b0AIBA+6R3cSEROApRRR7z3m9t57EUEFRdQ3mL025ypm+0akbOJxdn19u23bw+nL6QdPvm/b+xvrONuolEoaAFjfHvznZMKFTiajwYPNVQCNSoEUAG7cO5xwZggh2bwhhMizpy++314D0EhZpBHgxr3RlCRDNONCzVKIJPni++1VoNFySAOgP5qQjMmMF2sWSfK47QGiZZAG2Lw/IhmTsZsWjTz+bx8QVwAFeu2YtGTsskWST/uAlyUTgbYnZEzsvEUjR1uALpUC24dkNC5nykyDDYgsj2DjgAzG5U3kyT6gS6IOeye0xKW2QB5swC9FAz0gE5fejONdOOmew9dHzMYSRsZBA+2YOOwlRhbSMoc9aKecaw6YE8sZON6B75BzOmRiURPTLnxnnNMhAwubc9qB74hzOmRgcXNOO/CdcE6HDCxwzmkHvgPO6ZCBRc457cBfmDgdMrDQOacd+AuSphkysNg5p13oxTQ4YGDBc04fo7kIxT4Dix75vGlkcQ0+jtHKxsQDNAuTpnnOyNJH7kMXpThgYvEtxo+hi1G5xcgKRj5f8bII5669zrkGDBzAL0LxxBKraOH0E6fna/ApEysZ+QznE115nqvBxFvQ83i0DKxmttc9kflEeuNs9WCwAfx8HgMGVtRs3IPMI/LRmFYTBrbq5/HyLQOrajy+JDKH4pCpLkzvPxX9kOJTJtaGzzCP/9uqw8Rt6CzBzfe06gT7Xf0sj9spsLrGfxrIDPVHTPVhClvQM4KbkVahwD/Un/G4nQIrbPyngQCiV4+YasQcvoECgkvvaVV6zwEuAYr+m1ynxL8uO4HHDwyssjGsQeDl3/V6uQkRXD+m1YnBHsIL/LRevAuv6L9LtUo8vOQ8fmJgpY1xHR5tzV5eh8edmk0auEuHTNVK77aA9UirFQN/ANZeVu0hsDat2uP/C3hVtRZYPamZ3YWX7xlqZTzdgMfjmk1W4PGvmr1ah8d9q9jJKgSbL2mVCvyPeMFaqNiP8OIuj5jqZPldHwqPOwyV4tRD4PHAqnV8HQLB5imtSoE/iAcEqy9qle7AA/DyO0ONjPEGBIBiK6QaJR55BQBB8w+tQiHdhj8Dr38w1McYb0JmKLbep/okHnrFTEFzTKtO4Lfws+C1ZayNcfyRyAcEvf+ZVSakARp82ON3C3Uxe78JmUOxzVSXZH9fUsyreGapLvwU5/mMVYn2DIr5Fc8YK5L4mZxLPjlNVo3EJ1Cc1+OxhVpYGl8Tdy5xvdc5VyKwFY/zK24x1SHx+YrKAqB4YqkGFk4/hmKRzl17zVyBwAE8Fquy9ypY8ZL9udLIguAxYChd5utrcFi0+JU/LZXNwqs9p1i8w7XXzEV7xwE8LlLdbsq5YIHDFS8XAsVuyrlYgUOF4II9dlLOhQocqnO4cI+dlHORAofqHDrosZNyLlDgUJ1DJz12Us7FCRyqc+iox07KsTDvOFTn0FmPncxYEsscqnPosMfXR8zlSIxtA4dOK/SAORUicLwLJ+i4OuwlhhKkzGEPHkvosHXEnJbNAtOggWIpG2gbabZUiTzaghMsqTpsjchgS5OMJ63CY4k9sH9CRlsGS0YebACKpVZBrx2TlrpmkeTTPuAFy65Arz0mLVp3LEVy8rQPiKCA0gDr/RFJRuuCpUhyPNgERFFIaQD0v39BkiGZXYBZiCSno3ubgCgKKirA2vb3L3g2hmRm85mZxcCzp6N7NwA0gtJqA2D1m8FfkwlnhzkjZ0+Ov7+3CQBeUGLRBgDWNx62o+lkyrlfTacn/2n76+sA4AXlFvWYuXZ9bevxg8czHz2+s7m2voqzTSMovYh4j4U2XkXQfQBWUDgg2A0AABA7AJ0BKoAAgAA+YSiQRSQioZbJzpRABgS2AF9BHeyvR39L52ds/zv4h5UY3nc7nc/VX2sfcV7hP6idNzzAfrL+13vH+jf/I+oB/Sf8n1pP9l9Qv9gPTa/c/4MP29/cn4Df1x//fWAapOx91Ah094e0uXWDL5QCu3QA8o7vc/tXqH9LL0Rv0gclf3xQ0w6TJeF/7MFFgeV/MUgtIIj/9G8Jlo4/l/Hq/gWKIrC7JgRq+TeFtojwLzpX86e6lvZmHDW0sfWoRBT96Fuek8igX7oUERcRBECjI+Qt/Qg9c/wYyLXiPWYIZ10Ygx1OIe2f362DIWWM56wydeYih5f8tz+qU0ADphGY+EoLhBHH2gbtryABy5U8BT/CxYG7+qcD2407SYzzc9whtVGWUbnBh5mychuR9VOi3ySW0wtI5y5eSk16yqTn+9pr9oaW/4YNpuj7lpqPrKnWzqAPSBrITA0a6NKst+eMXkGrPEm/68lRyXn3onXGFVJJZHGJoCHR9L35jdk0/A+cDUZaTqTGdS5DoHrWKyCy1oyxhD/zuVcRGywOEUeo05DLJGkasc2pHm/ZwSg84HLbCF0f2PY8TIAjqZ/6fbWb/8eVLpAxEpPwh0uKIKEUr/5+9g91G/+fvgAA/v7QHBLfglcQSPfUPlgUwXA6NXV1HPZ56x7ycVgVQodD64SUTJ6HMD+4+F/fsRthAmTwGhJXJG5f6O8J5DLjQjJISqWHPy6A8evepv1Sj5MdEwBr1Lm+wIA26XCmZSJRySThHP9975tk5QxCFWGW/5BsIPFHvElc3JQIoIX3fTtVpz2fSzovOkFRyDJRD46axDCrCUKzHdLgvMMDP3tRX8W9rB4mjaTV+e58oNMzsiY5eo7UrDToQLGcXboB3S+aNwPVMmzDyIIyXb0TAuWvHe2jb6euWbpSwHlDV7I7QI8aumUwkZ8NWkQTMw49Lf1aCtkXoMrPEXaLOLAqyX+il80bHo7d6WzxhsYP7F8Uy41IGh4ph8aCalv90vY0tjwxVWEDiITynS3wmVhWFkwQVcuVf37cY6nJj1nVbwMXJ6w9SGiVtq8PRGeF/s9vW50XiRbCPWcgzbBpCmO9P9ln3TqpkTr6GIfw9t6WkPC+q0yQnD0F6dVP9XTZgpa1wqKKAPEowSi2jtFG4koqcU8fDWWzF+YciD6B1Q9/ivenm9TAeex6et7vmW7+YyQK8Sb0e0Cp9CatbAdfs52dRzKgN8lNsUBBnRHEI1oCk0Suf0EUoOn29inMNfJyVPfFbCb8dxLb+kfvKTE6239UTKgonR+ssMxlavD9DpuEznU6y4kOuHjbarzZw7OfDGFhjJy5e6DtWb+G1Hr4ucW0DwvayB7CSVJ1cwvdQ+n9LYMcrzgkJehZm43Nenr+DsaGRSylMZJezNdaUAJY8b488/ADks1mZ+Hb/Yf46+8CSnAN2rV5uAcg5E2Pk8IJYgbUwjcAJSFuThcYzHH7VG39xnj3Wxr+9Hv9ZhC2aOHdhEofF9HO4MQlouOwoEQ2DA0L8l8ONwrsjl6+RZtcAGHsZgh8N4dq6uLLMQLZZ0Pbkk+Jb2+AZtwItHHbOkls9IodD7gHjpYA6GeCfcSZaSZObMVWGpHK9PpiFnJvm85oB0ngu21StTb2imkR1flU96fuxcUJfzZA2fRL9R5zneEKaZwl4vDqy4p31vim55AqPCKjMHme3++QolP/juI3VqPiilwYeHCHCCdN9nXRQA75eVuhuwBn9qfBX97J7PlFRqAXFodG7xiaRLkWKRaQ4R/+GCRTdBs3AtGL7jBqpqISzXJIcj1Qc2h5QxYshDPlpg2DSykK40gQS4Tm5BUh96mfXNCWnxKNMzNQSJMKPxIdgY2RTWaYkB3XsAUw4mLhijiq+vgvMZq+LqRQjkqixtRwOIv+mx5FHOOGlknWpWiebxLE9x7lWepslyBcPJ4o7iGjXz02P2biqcfwZurrhGwTKoJ27b0yEu1rOmMp514cU6GW8+iSjU76Bts3DV4xQW3lgTUv3z0zqB3132GMrss75OGgi5uml4mmItA/eKTfhva44lEVpJ3CMk7rwr7s1uiEFMBZG15VE771Na1cLrf8humehG/8KWPHy6wUN7mHpozxla1iC6rlG2VGLTY8p8a4j1NmvLGFPy7FhJhvFanH5NrnDDSHKAS9Sg9Hfvm5KH3ey6pZz0Z2NaJm1gL+f60Qg7MTqEcokbftfD3ZSuVsSYj4P4oC0iT9u6pJ/Dp+0XUJOXAIGYMb6A3+NlmQan8yv38+HVdKx/uEM4PF+NvPrA2u/2dRXPnWlnYP6z/awtqoSH6BzKcls4qwl6a5oyskItHiKV/V0CtmtyiaFp52YmbA/giq5dW20mg3Dq7aASJlYq1OBfXGmwuOQfrurKBrXkw0ro9nICZoeOzo6SzXvQi6BKzekFvUgEPcGAXb+ZpfjzRQ3xXdnpnpBDUZHClhsH73acylPGDxBOdp/Yru4VRHuew4SJqFL7jVleR1WXraO3vh0R82H4MWGn/7tKrn1Y78f4Xfhtc9EizEaP3H35pyf2iLPs9n4pLFB2uEQc82Vj9/xbkXDMvXmzXTWRSX+RSxryQj1u3HsTSl5O5LIOqwm+8RLkbbIUg9F/ZE5dkkvt2Sxpl3gBeGcWeFc2WQHVLk9bL62QEwvzcT8Hq+73ANWbBZ85MHDNg15YLg6KypFlzv4/KZ1qP85x4DICVk/4zV+Q93lLJkUPjby69OzgO4YAdGSCRNyhsEoACLMPLRY6GXPjVCalzy70qAuE4aIQM6lvshU5HysfD0XedaVeudiLKg0pAEe7lJ5PeNcGrWuGLAK/w/7k2yK3NVuPlRxg+KyERuXdoaouEW54T2THid6EmYyN1GdWkkwT1GDTyT5tbPBIYCsKvNTVqh215yUroufi/XRZqvF4/3lQDM+7YXc/KsOG9PvLnkcecTkWF18PC4ONO8v3Mi7GFihUFxRdCwll5t17Q7MjkHvt3iVylAJqwdcdBiI4314E34YGNl6Jn68HrBXW6+GYMqUuCz3jTGO3Au+gsJ2OcLGallpdz2QGl0zayJaUfz4ByYjB5kpLCAczYT6Yutq8ECkaw3W0S7swiqdgmvdJo/kS6nG2PFsI5RcpKugo8RQ9qK470/lgiLXHwj5bSbcf7bbFA+j3lPY66M6epuSIzWeauc2Jbnn33Ue5wgDc5Kj0aHWqHY6dG67Ovl2gXVKMqIUdQLdAklVERDhqRTbk69gJwktT3NGuf4wt4dwijBHVHK75/+sP97DyPYkjYlRu2xkBAKi9pesmBg8e+HHysO9zTNw8bkXVA7XUpi1WIuuq3S0K47eAlnpVzplVVJ2UobMqqU1p1EDxoFeZelZLf73WryGa0pJgRVTPE7DZ/eURZ1Z9bgeKEcJCIcMXFpqH4yBt6NZlwzfXPWbcArXZYNFom8q9XsgAKhaZc3RyjBKMQ3GE1um5IQNly7Vy3qTrAe7djN3SyDNBIvi6H6H9x1NeEnF8nifPMS9Ns5jasPk/XWDwMWnyADM9YcZ8gCXZQNvxmmmHF+/p03k06Xc7AvjqDa1kN6xv/QB65+hL2qSrE7fxjD+vgj80H14kkgDeGg4wi3Gdr1y3B556W24qINqytTa9I0f3RIXIkcZ9WlHzykg71zTrjY5p33EpJnKSbnA/OC1k2wd8KJytLwus6kPB+ATidnDdmarLYIzDWi6YWIC8yOO8Ep+i+i3EunOIyWD1W8zGT9n2k5XUp9ecY8kWQeXVok/SiZbXc16yyMx59de/VMdQpnCDddJ54qjj4VEohacbb/hBrMGQ3zmQUV85gd1bNoue7KDyiP8qhlJyvF/+rTb4Vzanox7X7sIG+pEE9k1KQR+rsgVMeilQVSIH6lRY/L/h2Hpvg0JMgFkamJBxoR5qkayZWpDJ55T3i2oHEZ6zQRvCd2yUZx6x7Xfb49NDuEpPk2ker0zchtnpHDRHC8xrEDrGuTXYuS9fjvjrergwP3o07tEhL7GKAsDEH63R4kbCLFjQNsWL4BpU2xSKuh+8kEqjZcKC1Leb5EoPtqkNwPNZFVolHObc3QeYB3h+wElGqjkZ5wBZ15xd044bfXqUssyFpSDWz9TYYy+HpLXZklfSW4+2ol6xBIt1gMDLlUvi5MsmNRGd33ZVMvbSwPjicsM84w17MEnHwRKE39iIUVUa6me2+jXLvzTdggEsyttbljHF0B57Bar4IeunbpTx+OhRDHEsd5xtNskS+jcOyZhttvRu6aN6QoGtdjXufub8ZFq3gDoKG1mjCK7aTLIO/6h7Udl0vzvLUBdlZ+pOIvCHSHXLOUCOLCv3MQZqOt77Szr/rzy5oA7/ULPf62EpBsVpAYovI9t5wlDTeTwPDakHvFveAKQ4+Pza2X9fHabzWESru49s2xuP6RNYg5Iw/tFdLhvtyyMlybGGrNLkeWzAPakX8HtuZ9axZCeOK9UvDcnUIvOngaLkqW3aJASzqf/u9SzZEiMuUeckvzYphi/p+n7oq43ChcKk57vnv0FBjgN5XJjpNYYhniagTf+FWoFvUSoafDk4vgpAroBiO7ILj2c5YiEOz9jBZMZhvkV2jgKa3sdIH2dwhFjiL7VwtPUz4zm62uzu51F8sbE85trOK+GTSCffrT2Bga1YSBnm3S6ilyHCaVeF1d8T9jOOYdPlL+jJnwqHr8mP9+/4Ds+DVwoAA=" alt="">
